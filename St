@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Luminous Corridor — Interactive Presentation</title>
+  <style>
+    :root{
+      --bg:#0a0a0f;            /* deep night */
+      --bg-soft:#0f0f17;        /* panels */
+      --gold:#d4af37;           /* elegant gold */
+      --gold-2:#f1d27a;         /* lighter gold */
+      --text:#f6f5f2;
+      --muted:#b8b8c6;
+      --accent:#8a7cff;         /* hint of magic */
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --radius: 18px;
+      --speed: 280ms;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 800px at 70% -10%, rgba(212,175,55,.06), transparent),
+                  radial-gradient(900px 600px at 10% 110%, rgba(138,124,255,.08), transparent),
+                  var(--bg);
+      color:var(--text); line-height:1.5; overflow:hidden;
+    }
+    a{color:inherit}/* Layout */
+.app{display:grid; grid-template-rows:auto 1fr auto; height:100%;}
+header, footer{padding:10px 14px; background:linear-gradient(90deg, transparent, rgba(212,175,55,.08) 25%, transparent 60%)}
+header{display:flex; align-items:center; gap:12px}
+header .dot{width:10px;height:10px;border-radius:50%; background:var(--gold); box-shadow:0 0 12px rgba(212,175,55,.8)}
+header h1{font-weight:600; font-size:18px; letter-spacing:.4px; margin:0}
+
+.stage{position:relative; padding:18px;}
+.card{position:absolute; inset:18px; background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.0)); border:1px solid rgba(212,175,55,.18); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+
+/* Hallway scene */
+.hallway{width:100%; height:100%; display:grid; place-items:center; padding:32px;}
+.hallway .scene{position:relative; width:min(1100px, 92vw); height:min(62vh, 520px); border-radius:var(--radius); overflow:hidden; background:
+  radial-gradient(600px 220px at 50% 0%, rgba(212,175,55,.15), transparent),
+  radial-gradient(900px 280px at 50% 100%, rgba(138,124,255,.12), transparent),
+  linear-gradient(180deg, #0a0a10, #0b0b12 60%, #0a0a0f);
+  outline:1px solid rgba(212,175,55,.15);
+}
+.mist{position:absolute; inset:-40%; background:
+  radial-gradient(40% 18% at 20% 80%, rgba(255,255,255,.05), transparent),
+  radial-gradient(40% 22% at 80% 20%, rgba(255,255,255,.04), transparent),
+  radial-gradient(60% 18% at 50% 50%, rgba(255,255,255,.03), transparent);
+  filter: blur(24px);
+  animation: drift 18s linear infinite;
+  pointer-events:none;
+}
+@keyframes drift{from{transform:translateX(-2%)} to{transform:translateX(2%)}}
+
+.lantern{position:absolute; width:12px; height:22px; background:linear-gradient(#222, #111); border-radius:3px; box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.lantern::after{content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:6px;height:10px; border-radius:2px; background:radial-gradient(circle at 50% 50%, var(--gold-2), rgba(212,175,55,.05)); box-shadow:0 0 20px rgba(212,175,55,.65)}
+
+/* Doors grid */
+.doors{position:absolute; inset:0; display:grid; grid-template-columns:repeat(5, 1fr); align-items:end; padding:34px; gap:24px}
+.door{position:relative; height:58%; min-height:220px; background:linear-gradient(180deg, #121218, #0e0e14); border:1px solid rgba(212,175,55,.18); border-radius:10px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.02), 0 14px 30px rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; padding:12px; cursor:pointer; transition:transform var(--speed), box-shadow var(--speed), border-color var(--speed)}
+.door:hover{transform:translateY(-6px); box-shadow:0 22px 50px rgba(0,0,0,.55); border-color:rgba(241,210,122,.35)}
+.door .label{position:absolute; top:10px; left:12px; right:12px; text-align:center; font-weight:600; color:var(--gold-2); text-shadow:0 2px 8px rgba(212,175,55,.35)}
+.door .lock{position:absolute; bottom:12px; right:12px; width:18px; height:22px; border:2px solid var(--gold); border-radius:3px}
+.door .lock::after{content:""; position:absolute; left:50%; top:-9px; transform:translateX(-50%); width:16px; height:10px; border:2px solid var(--gold); border-bottom:none; border-radius:12px 12px 0 0}
+
+/* Slide (room) */
+.slide{position:absolute; inset:0; display:none; grid-template-rows:auto 1fr auto; background:radial-gradient(900px 400px at 50% 0%, rgba(212,175,55,.08), transparent), linear-gradient(180deg, #0b0b12, #0a0a0f);}
+.slide.active{display:grid; animation:fadeIn var(--speed) ease}
+@keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+.slide-head{padding:22px 26px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(212,175,55,.16)}
+.slide-head h2{margin:0; font-size:22px; letter-spacing:.3px}
+.meta{font-size:12px; color:var(--muted)}
+
+.slide-body{padding:24px; overflow:auto}
+.panel{max-width:900px; margin:0 auto; padding:22px; background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)); border:1px solid rgba(212,175,55,.16); border-radius:var(--radius); box-shadow:var(--shadow)}
+.bullets{margin:0; padding-left:18px}
+.bullets li{margin:.35rem 0}
+.whisper{margin-top:16px; padding:14px 16px; border-left:3px solid var(--gold); background:rgba(212,175,55,.06); color:#efe6c9; font-style:italic; border-radius:10px}
+
+.slide-foot{display:flex; gap:10px; justify-content:space-between; padding:16px 22px; border-top:1px solid rgba(212,175,55,.16)}
+button{appearance:none; border:none; cursor:pointer; border-radius:12px; padding:10px 14px; font-weight:600; letter-spacing:.3px}
+.btn{background:linear-gradient(180deg, #171720, #101018); color:var(--text); border:1px solid rgba(212,175,55,.26)}
+.btn:hover{border-color:rgba(241,210,122,.55)}
+.btn-gold{background:linear-gradient(180deg, #f5d98e, #d4af37); color:#2b250c; box-shadow:0 6px 18px rgba(212,175,55,.35)}
+
+/* Settings */
+.toolbar{display:flex; align-items:center; gap:10px}
+.chip{border:1px solid rgba(212,175,55,.26); background:rgba(255,255,255,.02); padding:6px 10px; border-radius:999px; font-size:12px}
+select{background:transparent; color:var(--text); border:none; outline:none}
+
+/* Accessibility helpers */
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+/* Responsive */
+@media (max-width: 900px){
+  .doors{grid-template-columns:repeat(3, 1fr)}
+}
+@media (max-width: 640px){
+  .doors{grid-template-columns:repeat(2, 1fr)}
+  .door{min-height:180px}
+}
+
+  </style>
+</head>
+<body>
+<div class="app" aria-live="polite">
+  <header>
+    <span class="dot" aria-hidden="true"></span>
+    <h1>The Luminous Corridor</h1>
+    <div class="toolbar" style="margin-left:auto">
+      <span class="chip">Lang
+        <label class="sr-only" for="langSel">Language</label>
+        <select id="langSel" aria-label="Language selector">
+          <option value="en">EN</option>
+          <option value="he">HE</option>
+        </select>
+      </span>
+      <button class="btn" id="printBtn" title="Print / Save as PDF">🖨️ Print</button>
+    </div>
+  </header>  <main class="stage" id="stage">
+    <section id="home" class="card hallway" role="region" aria-labelledby="homeTitle">
+      <h2 id="homeTitle" class="sr-only">Hallway</h2>
+      <div class="scene" aria-hidden="true">
+        <div class="mist"></div>
+        <!-- Lanterns -->
+        <div class="lantern" style="left:10%; top:16%"></div>
+        <div class="lantern" style="left:50%; top:8%"></div>
+        <div class="lantern" style="left:86%; top:18%"></div>
+        <!-- Doors -->
+        <div class="doors" role="list">
+          <!-- Doors created from JS content -->
+        </div>
+      </div>
+    </section><!-- Slides will be injected below -->
+
+  </main>  <footer>
+    <small>Dark + gold · subtle animations · internal links. Use ← → to navigate, or click doors.</small>
+  </footer>
+</div><script>
+  // Presentation content with bilingual support
+  const content = {
+    en: {
+      rooms: [
+        {
+          id: 'room-1', key: 'first-memory', locked: false,
+          title: 'The First Memory',
+          bullets: [
+            'A soft door opens where the heart learned its first word.',
+            'Shadows pause; lanterns listen.',
+            'You arrive, and the corridor remembers its light.'
+          ],
+          whisper: '“We met between breaths, where silence keeps a diary.”'
+        },
+        {
+          id: 'room-2', key: 'heart-of-light', locked: false,
+          title: 'Heart of Light',
+          bullets: [
+            'Warm gold spills under the fog like a secret river.',
+            'Every step rings gently, like glass remembering fire.',
+            'Touch is a language; we speak it fluently.'
+          ],
+          whisper: '“Not all brightness is loud.”'
+        },
+        {
+          id: 'room-3', key: 'the-secret', locked: true,
+          title: 'The Secret',
+          bullets: [
+            'A key-shaped hush rests behind the ribs.',
+            'Some doors open inward first.',
+            'Courage is quieter than fear but it lasts longer.'
+          ],
+          whisper: '“When you are ready, the lock becomes a mirror.”'
+        },
+        {
+          id: 'room-4', key: 'parallel-space', locked: false,
+          title: 'The Parallel Space',
+          bullets: [
+            'Two timelines walk side by side, exchanging glances.',
+            'Between them: a thin golden thread that never breaks.',
+            'Choose softly; the corridor hears everything.'
+          ],
+          whisper: '“Perhaps we were always neighbors in time.”'
+        },
+        {
+          id: 'room-5', key: 'hidden-room', locked: true,
+          title: 'The Hidden Room',
+          bullets: [
+            'A door behind a door; a memory inside a promise.',
+            'What is not said still glows.',
+            'Here, endings practice being beginnings.'
+          ],
+          whisper: '“The quiet knows your name.”'
+        }
+      ],
+      back: 'Back to Hallway',
+      prev: 'Previous',
+      next: 'Next'
+    },
+    he: {
+      rooms: [
+        {
+          id: 'room-1', key: 'first-memory', locked: false,
+          title: 'הזיכרון הראשון',
+          bullets: [
+            'דלת רכה נפתחת במקום שבו הלב למד את המילה הראשונה שלו.',
+            'הצללים עוצרים; הפנסים מקשיבים.',
+            'את נכנסת, והמסדרון נזכר באור שלו.'
+          ],
+          whisper: '"נפגשנו בין נשימות, במקום שבו השתיקה שומרת יומן."'
+        },
+        {
+          id: 'room-2', key: 'heart-of-light', locked: false,
+          title: 'לב האור',
+          bullets: [
+            'זהב חם נשפך מתחת לערפל כמו נהר סודי.',
+            'כל צעד מצלצל בעדינות, כמו זכוכית שנזכרת באש.',
+            'המגע הוא שפה; אנחנו דוברות אותה שוטף.'
+          ],
+          whisper: '"לא כל בהירות היא רועשת."'
+        },
+        {
+          id: 'room-3', key: 'the-secret', locked: true,
+          title: 'הסוד',
+          bullets: [
+            'השקט בצורת מפתח נח מאחורי הצלעות.',
+            'יש דלתות שנפתחות פנימה קודם.',
+            'האומץ שקט מהפחד — והוא מחזיק יותר זמן.'
+          ],
+          whisper: '"כשאת מוכנה, המנעול הופך למראה."'
+        },
+        {
+          id: 'room-4', key: 'parallel-space', locked: false,
+          title: 'המרחב המקביל',
+          bullets: [
+            'שתי צירי זמן הולכים זה לצד זה ומחליפים מבטים.',
+            'ביניהם: חוט זהב דק שמעולם לא נקרע.',
+            'תבחרי ברוך; המסדרון שומע הכול.'
+          ],
+          whisper: '"אולי תמיד היינו שכנות בזמן."'
+        },
+        {
+          id: 'room-5', key: 'hidden-room', locked: true,
+          title: 'החדר הנסתר',
+          bullets: [
+            'דלת מאחורי דלת; זיכרון בתוך הבטחה.',
+            'מה שלא נאמר עדיין זוהר.',
+            'כאן סיומים מתרגלים להיות התחלות.'
+          ],
+          whisper: '"השקט יודע את שמך."'
+        }
+      ],
+      back: 'חזרה למסדרון',
+      prev: 'הקודם',
+      next: 'הבא'
+    }
+  }
+
+  const stage = document.getElementById('stage');
+  const doorsWrap = document.querySelector('.doors');
+  const langSel = document.getElementById('langSel');
+  const printBtn = document.getElementById('printBtn');
+
+  let lang = 'en';
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('lang')==='he') { lang='he'; langSel.value='he'; document.documentElement.dir='rtl'; }
+
+  function setLang(value){
+    lang = value;
+    document.documentElement.lang = value==='he' ? 'he' : 'en';
+    document.documentElement.dir  = value==='he' ? 'rtl' : 'ltr';
+    render();
+  }
+
+  langSel.addEventListener('change', (e)=> setLang(e.target.value));
+  printBtn.addEventListener('click', ()=> window.print());
+
+  function clearSlides(){
+    document.querySelectorAll('.slide').forEach(el=>el.remove());
+  }
+
+  function goto(id){
+    const home = document.getElementById('home');
+    const target = document.getElementById(id);
+    if(id==='home'){
+      home.style.display='grid';
+      document.querySelectorAll('.slide').forEach(s=> s.classList.remove('active'));
+      home.focus();
+    } else {
+      home.style.display='none';
+      document.querySelectorAll('.slide').forEach(s=> s.classList.remove('active'));
+      const el = document.getElementById(id);
+      if(el){ el.classList.add('active'); el.querySelector('h2')?.focus(); }
+    }
+    history.replaceState({}, '', '#'+id);
+  }
+
+  function renderDoors(){
+    doorsWrap.innerHTML = '';
+    content[lang].rooms.forEach((r, idx)=>{
+      const door = document.createElement('button');
+      door.className='door';
+      door.setAttribute('role','listitem');
+      door.setAttribute('aria-label', r.title + (r.locked?' (locked)':''));
+      door.innerHTML = `<div class="label">${r.title}</div>${r.locked?'<div class="lock" aria-hidden="true"></div>':''}`;
+      door.addEventListener('click', ()=>{
+        if(r.locked){
+          // playful lock reveal: unlock after a gentle hint
+          door.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'}], {duration:260, easing:'ease'});
+          setTimeout(()=>{ r.locked=false; render(); goto(r.id); }, 320);
+        } else { goto(r.id); }
+      });
+      doorsWrap.appendChild(door);
+    });
+  }
+
+  function renderSlides(){
+    clearSlides();
+    content[lang].rooms.forEach((r, idx)=>{
+      const slide=document.createElement('section');
+      slide.className='card slide';
+      slide.id=r.id;
+      slide.setAttribute('role','region');
+      slide.setAttribute('aria-labelledby', r.id+'-title');
+      slide.innerHTML = `
+        <div class="slide-head">
+          <h2 id="${r.id}-title" tabindex="-1">${r.title}</h2>
+          <div class="meta">${idx+1} / ${content[lang].rooms.length}</div>
+        </div>
+        <div class="slide-body">
+          <article class="panel">
+            <ul class="bullets">${r.bullets.map(b=>`<li>${b}</li>`).join('')}</ul>
+            <div class="whisper">${r.whisper}</div>
+          </article>
+        </div>
+        <div class="slide-foot">
+          <div>
+            <button class="btn" data-act="back">${content[lang].back}</button>
+          </div>
+          <div style="display:flex; gap:8px">
+            <button class="btn" data-act="prev">${content[lang].prev}</button>
+            <button class="btn btn-gold" data-act="next">${content[lang].next}</button>
+          </div>
+        </div>`;
+
+      slide.querySelector('[data-act="back"]').addEventListener('click', ()=> goto('home'));
+      slide.querySelector('[data-act="prev"]').addEventListener('click', ()=> goto(idx===0?'home':content[lang].rooms[idx-1].id));
+      slide.querySelector('[data-act="next"]').addEventListener('click', ()=> goto(idx===content[lang].rooms.length-1?'home':content[lang].rooms[idx+1].id));
+
+      stage.appendChild(slide);
+    });
+  }
+
+  function render(){
+    renderDoors();
+    renderSlides();
+    const hash = location.hash.replace('#','');
+    goto(hash && document.getElementById(hash) ? hash : 'home');
+  }
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e)=>{
+    const active = document.querySelector('.slide.active');
+    if(e.key==='ArrowLeft'){
+      if(active){
+        const idx = [...document.querySelectorAll('.slide')].indexOf(active);
+        const rooms = content[lang].rooms;
+        const currentId = active.id;
+        const i = rooms.findIndex(r=>r.id===currentId);
+        goto(i<=0? 'home' : rooms[i-1].id);
+      }
+    }
+    if(e.key==='ArrowRight'){
+      if(active){
+        const rooms = content[lang].rooms;
+        const i = rooms.findIndex(r=>r.id===active.id);
+        goto(i>=rooms.length-1? 'home' : rooms[i+1].id);
+      }
+    }
+    if(e.key==='Escape') goto('home');
+  });
+
+  // First render
+  render();
+</script></body>
+</html>
